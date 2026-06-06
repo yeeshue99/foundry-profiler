@@ -1,0 +1,16 @@
+{
+  "name": "foundry-profiler",
+  "version": "1.0.0",
+  "description": "Foundry VTT v13 performance profiler: module/hook timing, asset loading, FPS/render, and memory.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "package": "node tools/package.mjs"
+  },
+  "author": "yeeshue99",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

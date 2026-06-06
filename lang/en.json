@@ -1,0 +1,101 @@
+{
+  "FOUNDRY_PROFILER.app.title": "Foundry Profiler",
+
+  "FOUNDRY_PROFILER.tabs.overview": "Overview",
+  "FOUNDRY_PROFILER.tabs.modules": "Modules",
+  "FOUNDRY_PROFILER.tabs.assets": "Assets",
+  "FOUNDRY_PROFILER.tabs.runtime": "Runtime",
+  "FOUNDRY_PROFILER.tabs.memory": "Memory",
+
+  "FOUNDRY_PROFILER.overview.session": "Session",
+  "FOUNDRY_PROFILER.overview.fps": "FPS (now / avg)",
+  "FOUNDRY_PROFILER.overview.heap": "JS Heap",
+  "FOUNDRY_PROFILER.overview.textures": "Texture Mem",
+  "FOUNDRY_PROFILER.overview.modules": "Profiled Sources",
+  "FOUNDRY_PROFILER.overview.assets": "Assets",
+  "FOUNDRY_PROFILER.overview.environment": "Environment",
+  "FOUNDRY_PROFILER.overview.foundry": "Foundry Version",
+  "FOUNDRY_PROFILER.overview.system": "Game System",
+  "FOUNDRY_PROFILER.overview.timeline": "Boot Timeline",
+  "FOUNDRY_PROFILER.overview.phase": "Phase",
+  "FOUNDRY_PROFILER.overview.atTime": "At (ms)",
+
+  "FOUNDRY_PROFILER.modules.intro": "Per-source hook timing. Mode:",
+  "FOUNDRY_PROFILER.modules.hook": "Hook",
+  "FOUNDRY_PROFILER.modules.calls": "Calls",
+  "FOUNDRY_PROFILER.modules.total": "Total",
+  "FOUNDRY_PROFILER.modules.max": "Max",
+
+  "FOUNDRY_PROFILER.assets.disabled": "Asset profiling is disabled in settings.",
+  "FOUNDRY_PROFILER.assets.byCategory": "By Category",
+  "FOUNDRY_PROFILER.assets.category": "Category",
+  "FOUNDRY_PROFILER.assets.count": "Count",
+  "FOUNDRY_PROFILER.assets.total": "Total Time",
+  "FOUNDRY_PROFILER.assets.avg": "Avg",
+  "FOUNDRY_PROFILER.assets.size": "Size",
+  "FOUNDRY_PROFILER.assets.slowest": "Slowest Loads (top 25)",
+  "FOUNDRY_PROFILER.assets.name": "Asset",
+  "FOUNDRY_PROFILER.assets.duration": "Duration",
+
+  "FOUNDRY_PROFILER.runtime.disabled": "Runtime profiling is disabled in settings.",
+  "FOUNDRY_PROFILER.runtime.fpsAvg": "FPS Avg",
+  "FOUNDRY_PROFILER.runtime.fpsRange": "FPS Range",
+  "FOUNDRY_PROFILER.runtime.frame": "Frame Time",
+  "FOUNDRY_PROFILER.runtime.frameMax": "Frame Max",
+  "FOUNDRY_PROFILER.runtime.draws": "Draws/sec",
+  "FOUNDRY_PROFILER.runtime.frameTime": "Frame Time",
+  "FOUNDRY_PROFILER.runtime.drawsHint": "Enable \"Count WebGL draw calls\" in settings to track draw calls (requires a canvas reload).",
+
+  "FOUNDRY_PROFILER.memory.disabled": "Memory profiling is disabled in settings.",
+  "FOUNDRY_PROFILER.memory.used": "Heap Used",
+  "FOUNDRY_PROFILER.memory.total": "Heap Total",
+  "FOUNDRY_PROFILER.memory.limit": "Heap Limit",
+  "FOUNDRY_PROFILER.memory.texMem": "Texture Mem",
+  "FOUNDRY_PROFILER.memory.texCount": "Texture Count",
+  "FOUNDRY_PROFILER.memory.noHeap": "JS heap stats are unavailable in this browser (performance.memory is Chromium/Electron-only). Texture memory is still tracked.",
+  "FOUNDRY_PROFILER.memory.heapTrend": "JS Heap (used)",
+  "FOUNDRY_PROFILER.memory.texTrend": "Texture Memory",
+
+  "FOUNDRY_PROFILER.empty.timeline": "No lifecycle events recorded yet.",
+  "FOUNDRY_PROFILER.empty.modules": "No hook timings recorded yet. Reload the world with hook profiling enabled to capture module init costs.",
+  "FOUNDRY_PROFILER.empty.assets": "No assets observed yet.",
+  "FOUNDRY_PROFILER.empty.runtime": "No runtime samples yet. The canvas may not be ready.",
+  "FOUNDRY_PROFILER.empty.memory": "No memory samples yet.",
+
+  "FOUNDRY_PROFILER.actions.pause": "Pause",
+  "FOUNDRY_PROFILER.actions.resume": "Resume",
+  "FOUNDRY_PROFILER.actions.reset": "Reset",
+
+  "FOUNDRY_PROFILER.control.title": "Open Profiler",
+  "FOUNDRY_PROFILER.control.group": "Profiler",
+
+  "FOUNDRY_PROFILER.keybind.open": "Open Profiler Dashboard",
+
+  "FOUNDRY_PROFILER.menu.name": "Profiler Dashboard",
+  "FOUNDRY_PROFILER.menu.label": "Open Dashboard",
+  "FOUNDRY_PROFILER.menu.hint": "Open the Foundry Profiler performance dashboard.",
+
+  "FOUNDRY_PROFILER.settings.hookProfileMode.name": "Hook Profiling Mode",
+  "FOUNDRY_PROFILER.settings.hookProfileMode.hint": "Which hooks to time per listener. 'Lifecycle' (recommended) times boot/canvas hooks only; 'All' times every hook (higher overhead); 'Off' disables hook timing.",
+  "FOUNDRY_PROFILER.settings.hookProfileMode.off": "Off",
+  "FOUNDRY_PROFILER.settings.hookProfileMode.lifecycle": "Lifecycle hooks only",
+  "FOUNDRY_PROFILER.settings.hookProfileMode.all": "All hooks (verbose)",
+
+  "FOUNDRY_PROFILER.settings.enableAssets.name": "Profile Asset Loading",
+  "FOUNDRY_PROFILER.settings.enableAssets.hint": "Track network/asset loads (images, audio, fonts, data) via PerformanceObserver.",
+
+  "FOUNDRY_PROFILER.settings.enableRuntime.name": "Profile Runtime (FPS)",
+  "FOUNDRY_PROFILER.settings.enableRuntime.hint": "Sample FPS and frame time from the canvas ticker.",
+
+  "FOUNDRY_PROFILER.settings.enableMemory.name": "Profile Memory",
+  "FOUNDRY_PROFILER.settings.enableMemory.hint": "Sample JS heap (where available) and estimated PIXI texture memory.",
+
+  "FOUNDRY_PROFILER.settings.enableDrawCalls.name": "Count WebGL Draw Calls",
+  "FOUNDRY_PROFILER.settings.enableDrawCalls.hint": "Wrap the WebGL context to count draw calls per second. Slight per-draw overhead; takes effect after a canvas reload.",
+
+  "FOUNDRY_PROFILER.settings.sampleInterval.name": "Sample Interval (ms)",
+  "FOUNDRY_PROFILER.settings.sampleInterval.hint": "How often runtime and memory samples are taken, and how often the dashboard refreshes.",
+
+  "FOUNDRY_PROFILER.settings.maxSamples.name": "Max Samples Retained",
+  "FOUNDRY_PROFILER.settings.maxSamples.hint": "Maximum number of runtime/memory samples kept in the rolling time series."
+}

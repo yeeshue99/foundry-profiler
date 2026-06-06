@@ -1,0 +1,165 @@
+<div class="fp-root">
+<nav class="fp-tabs" aria-label="Profiler sections">
+  <button type="button" class="fp-tab {{#if isActive.overview}}active{{/if}}" data-action="tab" data-tab="overview">
+    <i class="fa-solid fa-chart-line"></i> {{localize "FOUNDRY_PROFILER.tabs.overview"}}
+  </button>
+  <button type="button" class="fp-tab {{#if isActive.modules}}active{{/if}}" data-action="tab" data-tab="modules">
+    <i class="fa-solid fa-puzzle-piece"></i> {{localize "FOUNDRY_PROFILER.tabs.modules"}}
+  </button>
+  <button type="button" class="fp-tab {{#if isActive.assets}}active{{/if}}" data-action="tab" data-tab="assets">
+    <i class="fa-solid fa-images"></i> {{localize "FOUNDRY_PROFILER.tabs.assets"}}
+  </button>
+  <button type="button" class="fp-tab {{#if isActive.runtime}}active{{/if}}" data-action="tab" data-tab="runtime">
+    <i class="fa-solid fa-gauge-high"></i> {{localize "FOUNDRY_PROFILER.tabs.runtime"}}
+  </button>
+  <button type="button" class="fp-tab {{#if isActive.memory}}active{{/if}}" data-action="tab" data-tab="memory">
+    <i class="fa-solid fa-memory"></i> {{localize "FOUNDRY_PROFILER.tabs.memory"}}
+  </button>
+</nav>
+
+<div class="fp-body">
+
+  {{!-- ===================== OVERVIEW ===================== --}}
+  {{#if isActive.overview}}
+  <section class="fp-pane">
+    <div class="fp-cards">
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.session"}}</span><span class="fp-card-value">{{overview.sessionMs}}</span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.fps"}}</span><span class="fp-card-value">{{overview.fpsNow}} <small>/ {{overview.fpsAvg}} avg</small></span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.heap"}}</span><span class="fp-card-value">{{overview.memUsed}}</span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.textures"}}</span><span class="fp-card-value">{{overview.texBytes}}</span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.modules"}}</span><span class="fp-card-value">{{overview.moduleCount}}</span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.assets"}}</span><span class="fp-card-value">{{overview.assetCount}} <small>/ {{overview.assetBytes}}</small></span></div>
+    </div>
+
+    <h3>{{localize "FOUNDRY_PROFILER.overview.environment"}}</h3>
+    <table class="fp-kv">
+      <tr><th>{{localize "FOUNDRY_PROFILER.overview.foundry"}}</th><td>{{overview.foundryVersion}}</td></tr>
+      <tr><th>{{localize "FOUNDRY_PROFILER.overview.system"}}</th><td>{{overview.system}}</td></tr>
+    </table>
+
+    <h3>{{localize "FOUNDRY_PROFILER.overview.timeline"}}</h3>
+    {{#if overview.timeline.length}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.overview.phase"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.overview.atTime"}}</th></tr></thead>
+      <tbody>
+        {{#each overview.timeline}}<tr><td>{{this.name}}</td><td class="num">{{this.t}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{else}}<p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.timeline"}}</p>{{/if}}
+  </section>
+  {{/if}}
+
+  {{!-- ===================== MODULES ===================== --}}
+  {{#if isActive.modules}}
+  <section class="fp-pane">
+    <p class="fp-hint">{{localize "FOUNDRY_PROFILER.modules.intro"}} <code>{{modules.mode}}</code></p>
+    {{#if modules.empty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.modules"}}</p>
+    {{else}}
+      {{#each modules.rows}}
+      <details class="fp-module">
+        <summary>
+          <span class="fp-module-name">{{this.label}}</span>
+          <span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span>
+          <span class="fp-module-total">{{this.totalMsLabel}}</span>
+        </summary>
+        <table class="fp-table fp-nested">
+          <thead><tr><th>{{localize "FOUNDRY_PROFILER.modules.hook"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.modules.calls"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.modules.total"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.modules.max"}}</th></tr></thead>
+          <tbody>
+            {{#each this.hooks}}<tr><td>{{this.hook}}</td><td class="num">{{this.count}}</td><td class="num">{{this.totalMsLabel}}</td><td class="num">{{this.maxMsLabel}}</td></tr>{{/each}}
+          </tbody>
+        </table>
+      </details>
+      {{/each}}
+    {{/if}}
+  </section>
+  {{/if}}
+
+  {{!-- ===================== ASSETS ===================== --}}
+  {{#if isActive.assets}}
+  <section class="fp-pane">
+    {{#unless assets.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.assets.disabled"}}</p>{{/unless}}
+    {{#if assets.empty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.assets"}}</p>
+    {{else}}
+      <h3>{{localize "FOUNDRY_PROFILER.assets.byCategory"}}</h3>
+      <table class="fp-table">
+        <thead><tr><th>{{localize "FOUNDRY_PROFILER.assets.category"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.count"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.total"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.avg"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.size"}}</th></tr></thead>
+        <tbody>
+          {{#each assets.totals}}<tr><td><span class="fp-tag fp-cat-{{this.category}}">{{this.category}}</span></td><td class="num">{{this.count}}</td><td class="num">{{this.totalMsLabel}}</td><td class="num">{{this.avgMsLabel}}</td><td class="num">{{this.bytesLabel}}</td></tr>{{/each}}
+        </tbody>
+      </table>
+
+      <h3>{{localize "FOUNDRY_PROFILER.assets.slowest"}}</h3>
+      <table class="fp-table">
+        <thead><tr><th>{{localize "FOUNDRY_PROFILER.assets.name"}}</th><th>{{localize "FOUNDRY_PROFILER.assets.category"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.duration"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.size"}}</th></tr></thead>
+        <tbody>
+          {{#each assets.slowest}}<tr><td class="fp-ellipsis" title="{{this.name}}">{{this.name}}{{#if this.cached}} <span class="fp-cached">cached</span>{{/if}}</td><td><span class="fp-tag fp-cat-{{this.category}}">{{this.category}}</span></td><td class="num">{{this.durationLabel}}</td><td class="num">{{this.sizeLabel}}</td></tr>{{/each}}
+        </tbody>
+      </table>
+    {{/if}}
+  </section>
+  {{/if}}
+
+  {{!-- ===================== RUNTIME ===================== --}}
+  {{#if isActive.runtime}}
+  <section class="fp-pane">
+    {{#unless runtime.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.runtime.disabled"}}</p>{{/unless}}
+    {{#if runtime.empty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.runtime"}}</p>
+    {{else}}
+      <div class="fp-cards">
+        <div class="fp-card"><span class="fp-card-label">FPS</span><span class="fp-card-value">{{runtime.fpsNow}}</span></div>
+        <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.runtime.fpsAvg"}}</span><span class="fp-card-value">{{runtime.fpsAvg}}</span></div>
+        <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.runtime.fpsRange"}}</span><span class="fp-card-value">{{runtime.fpsMin}}–{{runtime.fpsMax}}</span></div>
+        <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.runtime.frame"}}</span><span class="fp-card-value">{{runtime.frameNow}}</span></div>
+        <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.runtime.frameMax"}}</span><span class="fp-card-value">{{runtime.frameMax}}</span></div>
+        {{#if runtime.drawCalls}}<div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.runtime.draws"}}</span><span class="fp-card-value">{{runtime.drawsNow}} <small>/ {{runtime.drawsAvg}} avg</small></span></div>{{/if}}
+      </div>
+
+      <h3>FPS</h3>
+      <div class="fp-spark-wrap">{{{runtime.fpsSpark}}}</div>
+      <h3>{{localize "FOUNDRY_PROFILER.runtime.frameTime"}}</h3>
+      <div class="fp-spark-wrap">{{{runtime.frameSpark}}}</div>
+      {{#unless runtime.drawCalls}}<p class="fp-hint">{{localize "FOUNDRY_PROFILER.runtime.drawsHint"}}</p>{{/unless}}
+    {{/if}}
+  </section>
+  {{/if}}
+
+  {{!-- ===================== MEMORY ===================== --}}
+  {{#if isActive.memory}}
+  <section class="fp-pane">
+    {{#unless memory.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.memory.disabled"}}</p>{{/unless}}
+    {{#if memory.empty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.memory"}}</p>
+    {{else}}
+      <div class="fp-cards">
+        <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.memory.used"}}</span><span class="fp-card-value">{{memory.used}}</span></div>
+        <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.memory.total"}}</span><span class="fp-card-value">{{memory.total}}</span></div>
+        <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.memory.limit"}}</span><span class="fp-card-value">{{memory.limit}}</span></div>
+        <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.memory.texMem"}}</span><span class="fp-card-value">{{memory.texBytes}}</span></div>
+        <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.memory.texCount"}}</span><span class="fp-card-value">{{memory.texCount}}</span></div>
+      </div>
+
+      {{#unless memory.heapAvailable}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.memory.noHeap"}}</p>{{/unless}}
+
+      <h3>{{localize "FOUNDRY_PROFILER.memory.heapTrend"}}</h3>
+      <div class="fp-spark-wrap">{{{memory.heapSpark}}}</div>
+      <h3>{{localize "FOUNDRY_PROFILER.memory.texTrend"}}</h3>
+      <div class="fp-spark-wrap">{{{memory.texSpark}}}</div>
+    {{/if}}
+  </section>
+  {{/if}}
+
+</div>
+
+<footer class="fp-footer">
+  <button type="button" class="fp-btn" data-action="pause">
+    {{#if paused}}<i class="fa-solid fa-play"></i> {{localize "FOUNDRY_PROFILER.actions.resume"}}{{else}}<i class="fa-solid fa-pause"></i> {{localize "FOUNDRY_PROFILER.actions.pause"}}{{/if}}
+  </button>
+  <button type="button" class="fp-btn" data-action="reset"><i class="fa-solid fa-trash"></i> {{localize "FOUNDRY_PROFILER.actions.reset"}}</button>
+  <span class="fp-spacer"></span>
+  <button type="button" class="fp-btn" data-action="exportJson"><i class="fa-solid fa-file-code"></i> JSON</button>
+  <button type="button" class="fp-btn" data-action="exportCsv"><i class="fa-solid fa-file-csv"></i> CSV</button>
+</footer>
+</div>

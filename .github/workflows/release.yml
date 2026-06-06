@@ -1,0 +1,58 @@
+name: Release
+
+# Create a GitHub Release (e.g. tag v1.2.3) and this workflow stamps the
+# version into the manifest, builds the archive, and attaches
+# module.json + module.zip to the release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run tests
+        run: npm test
+
+      - name: Derive version from tag
+        id: ver
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp manifest (version + release URLs)
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const { VERSION, REPO, TAG } = process.env;
+          const m = JSON.parse(fs.readFileSync("module.json", "utf8"));
+          m.version = VERSION;
+          // Update checks always read the latest manifest...
+          m.manifest = `https://github.com/${REPO}/releases/latest/download/module.json`;
+          // ...but this build pins its download to this specific release.
+          m.download = `https://github.com/${REPO}/releases/download/${TAG}/module.zip`;
+          m.url = `https://github.com/${REPO}`;
+          fs.writeFileSync("module.json", JSON.stringify(m, null, 2) + "\n");
+          console.log(`Stamped v${VERSION} (download -> ${TAG})`);
+          NODE
+
+      - name: Build package
+        run: npm run package
+
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" dist/module.json dist/module.zip --clobber
