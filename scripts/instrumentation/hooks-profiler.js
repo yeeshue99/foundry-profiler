@@ -3,8 +3,10 @@
  *
  * Strategy: patch `Hooks.on` (which `Hooks.once` delegates to) so every
  * registered listener is wrapped in a timing shim. The shim is a no-op fast
- * path unless `store.shouldTimeHook(hook)` is true, so high-frequency hooks
- * stay cheap unless the user opts into "all" mode.
+ * path unless `store.timingActive()` is true. When active it times every
+ * listener so slow ones can be flagged (FPS-drop diagnostics); whether the
+ * timing is rolled into the per-module aggregates depends on the aggregation
+ * mode (`store.shouldAggregate(hook)`).
  *
  * Listeners are attributed to a module/system/world by parsing the call stack
  * at registration time and matching the originating script URL.
@@ -51,12 +53,12 @@ export function installHookProfiler() {
   Hooks.on = function patchedOn(hook, fn, options) {
     const src = resolveSource();
     const wrapped = function profiledListener(...args) {
-      if (!store.shouldTimeHook(hook)) return fn.apply(this, args);
+      if (!store.timingActive()) return fn.apply(this, args);
       const t0 = performance.now();
       try {
         return fn.apply(this, args);
       } finally {
-        store.recordHook(src, hook, performance.now() - t0);
+        store.onHookListener(src, hook, performance.now() - t0);
       }
     };
     originalToWrapped.set(fn, wrapped);

@@ -12,6 +12,30 @@ import { store } from "../store.js";
 
 let sampleTimer = null;
 let glPatched = false;
+let frameCbAdded = false;
+// Skip a couple of frames after the tab regains focus: the first rAF tick
+// after the page was hidden reports a huge elapsedMS that is not real jank.
+let skipFrames = 0;
+
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) skipFrames = 2;
+  });
+}
+
+/** Per-frame callback: flag frames that took longer than the threshold. */
+function onFrame() {
+  if (!store.config.flagLongFrames) return;
+  const ticker = canvas?.app?.ticker;
+  if (!ticker) return;
+  if (skipFrames > 0) {
+    skipFrames--;
+    return;
+  }
+  const ms = ticker.elapsedMS ?? ticker.deltaMS ?? 0;
+  // Ignore absurd gaps (tab switches, breakpoints) that slip past the skip.
+  if (ms >= store.config.longFrameThreshold && ms <= 2000) store.recordLongFrame(ms);
+}
 
 function patchGL(app) {
   if (glPatched) return;
@@ -53,6 +77,13 @@ function start() {
   const app = canvas?.app;
   if (!app) return;
   if (store.config.enableDrawCalls) patchGL(app);
+
+  // The PIXI application (and its ticker) persists across scene changes, so
+  // the per-frame long-frame callback only needs to be added once.
+  if (!frameCbAdded && app.ticker) {
+    app.ticker.add(onFrame);
+    frameCbAdded = true;
+  }
 
   if (sampleTimer) clearInterval(sampleTimer);
   store.frame.lastSampleT = performance.now();

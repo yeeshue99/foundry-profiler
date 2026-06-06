@@ -10,6 +10,7 @@ JSON/CSV export.
 | Area | What you get | How it's measured |
 | --- | --- | --- |
 | **Module / hook timing** | Per-module (and system/world/core) time spent in lifecycle hooks, with per-hook call counts, totals and worst-case durations. | `Hooks.on` is wrapped at module load; each listener is timed and attributed to its source script via the call stack. |
+| **Hook diagnostics (FPS drops)** | Flags any hook listener that exceeds a threshold (default 16ms ≈ one frame), grouped by offending source+hook and as a timestamped log; plus a long-frame log and a cumulative per-hook load table (calls/s, avg, max, ms/s). | Every listener is timed; slow ones are logged independent of the aggregation mode. Long frames come from a per-frame ticker check. Correlate frame spikes with slow listeners by timestamp. |
 | **Asset loading** | Every image / audio / video / font / data / script / style load, with duration, size and cache status, aggregated by category and ranked by slowest. | A `PerformanceObserver` on `resource` entries (with buffered replay), so it captures loads from any code path. |
 | **Runtime / render** | Live FPS (now / avg / min / max), frame time, and optional WebGL draws-per-second. | Sampled from the canvas PIXI ticker; draw calls via an opt-in WebGL context wrap. |
 | **Memory** | JS heap (used / total / limit) and estimated PIXI texture memory + texture count, both as trend sparklines. | `performance.memory` (Chromium/Electron) and a walk of PIXI's base-texture cache. |
@@ -41,13 +42,36 @@ api.store;               // live ProfilerStore (advanced)
 
 ## Settings
 
-- **Hook Profiling Mode** — `Lifecycle` (default, boot/canvas hooks only),
-  `All` (every hook — more overhead), or `Off`.
+- **Hook Profiling Mode** — aggregation scope for the per-module/hook tables:
+  `Lifecycle` (default, boot/canvas hooks only), `All` (every hook — more
+  overhead), or `Off`.
+- **Flag Slow Hook Listeners** *(default on)* — log listeners slower than the
+  threshold, with source + timestamp. Works regardless of the aggregation mode,
+  so it catches runtime hooks even in `Lifecycle`. The main tool for FPS-drop
+  diagnosis (see the **Hooks** tab).
+- **Slow Listener Threshold (ms)** — default 16 (≈ one frame at 60fps).
+- **Flag Long Frames** *(default on)* / **Long Frame Threshold (ms)** — log
+  render-frame spikes (default 50ms) to correlate with slow listeners by time.
 - **Profile Asset Loading / Runtime / Memory** — toggle each collector.
 - **Count WebGL Draw Calls** — opt-in; adds a tiny per-draw cost and takes
   effect after a canvas reload.
 - **Sample Interval** — sampling + dashboard refresh cadence (ms).
 - **Max Samples Retained** — length of the rolling runtime/memory series.
+
+## Diagnosing FPS drops
+
+1. Open the dashboard and go to the **Hooks** tab. Slow-listener flagging is on
+   by default, so no setup is needed.
+2. Reproduce the stutter, then read **Slow Listener Offenders** — listeners that
+   blew the frame budget, grouped by source + hook (worst/avg/count). This points
+   straight at the module and hook responsible.
+3. Cross-reference **Recent Slow Listener Events** and **Long Frames** by their
+   timestamps: a frame spike at time *t* next to a slow listener at *t* is your
+   culprit.
+4. For a fuller picture of high-frequency runtime hooks, set **Hook Profiling
+   Mode** to `All` and check the **Hook Load** table (sort is by cumulative time;
+   `Calls/s` × `Avg` ≈ steady main-thread load). Lower the **Slow Listener
+   Threshold** to catch smaller, frequent stalls.
 
 ## Notes & limitations
 
@@ -80,9 +104,11 @@ npm run package  # build dist/module.zip + dist/module.json
 
 - **Tests** live in [`tests/`](tests/) and cover the pure, browser-free helpers:
   formatting/sparklines ([format.test.mjs](tests/format.test.mjs)), asset
-  categorization ([asset.test.mjs](tests/asset.test.mjs)), and CSV building
-  ([export.test.mjs](tests/export.test.mjs)). The instrumentation that touches
-  Foundry/PIXI/DOM globals is intentionally not unit-tested here.
+  categorization ([asset.test.mjs](tests/asset.test.mjs)), CSV building
+  ([export.test.mjs](tests/export.test.mjs)), and the store's hook
+  diagnostics/aggregation logic ([store.test.mjs](tests/store.test.mjs)). The
+  instrumentation that touches Foundry/PIXI/DOM globals is intentionally not
+  unit-tested here.
 - **Packaging** is a self-contained, dependency-free ZIP writer
   ([tools/package.mjs](tools/package.mjs)) that always emits forward-slash entry
   names so archives extract correctly on every platform.

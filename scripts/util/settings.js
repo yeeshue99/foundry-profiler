@@ -34,6 +34,40 @@ export function registerSettings() {
     onChange: (v) => (store.config.hookProfileMode = v)
   });
 
+  reg("flagSlowHooks", {
+    name: L("flagSlowHooks.name"),
+    hint: L("flagSlowHooks.hint"),
+    type: Boolean,
+    default: true,
+    onChange: (v) => (store.config.flagSlowHooks = v)
+  });
+
+  reg("slowHookThreshold", {
+    name: L("slowHookThreshold.name"),
+    hint: L("slowHookThreshold.hint"),
+    type: Number,
+    range: { min: 1, max: 200, step: 1 },
+    default: 16,
+    onChange: (v) => (store.config.slowHookThreshold = v)
+  });
+
+  reg("flagLongFrames", {
+    name: L("flagLongFrames.name"),
+    hint: L("flagLongFrames.hint"),
+    type: Boolean,
+    default: true,
+    onChange: (v) => (store.config.flagLongFrames = v)
+  });
+
+  reg("longFrameThreshold", {
+    name: L("longFrameThreshold.name"),
+    hint: L("longFrameThreshold.hint"),
+    type: Number,
+    range: { min: 16, max: 1000, step: 1 },
+    default: 50,
+    onChange: (v) => (store.config.longFrameThreshold = v)
+  });
+
   reg("enableAssets", {
     name: L("enableAssets.name"),
     hint: L("enableAssets.hint"),
@@ -93,6 +127,10 @@ export function registerSettings() {
 export function applySettings() {
   const g = (k) => game.settings.get(MODULE_ID, k);
   store.config.hookProfileMode = g("hookProfileMode");
+  store.config.flagSlowHooks = g("flagSlowHooks");
+  store.config.slowHookThreshold = g("slowHookThreshold");
+  store.config.flagLongFrames = g("flagLongFrames");
+  store.config.longFrameThreshold = g("longFrameThreshold");
   store.config.enableAssets = g("enableAssets");
   store.config.enableRuntime = g("enableRuntime");
   store.config.enableMemory = g("enableMemory");

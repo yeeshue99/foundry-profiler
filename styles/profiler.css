@@ -213,6 +213,12 @@
   font-style: italic;
 }
 
+/* Highlight problematic durations (slow hooks, long frames). */
+.foundry-profiler .fp-bad {
+  color: var(--color-level-error, #c0392b);
+  font-weight: bold;
+}
+
 /* --- Sparklines --- */
 .foundry-profiler .fp-spark-wrap {
   border: 1px solid var(--fp-border);

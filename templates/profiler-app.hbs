@@ -6,6 +6,9 @@
   <button type="button" class="fp-tab {{#if isActive.modules}}active{{/if}}" data-tab="modules">
     <i class="fa-solid fa-puzzle-piece"></i> {{localize "FOUNDRY_PROFILER.tabs.modules"}}
   </button>
+  <button type="button" class="fp-tab {{#if isActive.hooks}}active{{/if}}" data-tab="hooks">
+    <i class="fa-solid fa-bolt"></i> {{localize "FOUNDRY_PROFILER.tabs.hooks"}}
+  </button>
   <button type="button" class="fp-tab {{#if isActive.assets}}active{{/if}}" data-tab="assets">
     <i class="fa-solid fa-images"></i> {{localize "FOUNDRY_PROFILER.tabs.assets"}}
   </button>
@@ -68,6 +71,67 @@
         </table>
       </details>
       {{/each}}
+    {{/if}}
+  </section>
+
+  {{!-- ===================== HOOKS (DIAGNOSTICS) ===================== --}}
+  <section class="fp-pane {{#if isActive.hooks}}active{{/if}}" data-pane="hooks">
+    <div class="fp-cards">
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.hooks.slowCount"}}</span><span class="fp-card-value">{{hooks.slowCount}} <small>&gt; {{hooks.thresholdLabel}}</small></span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.hooks.longCount"}}</span><span class="fp-card-value">{{hooks.longCount}} <small>&gt; {{hooks.longThresholdLabel}}</small></span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.hooks.aggregate"}}</span><span class="fp-card-value">{{hooks.aggregateMode}}</span></div>
+    </div>
+
+    {{#unless hooks.slowEnabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.hooks.slowDisabled"}}</p>{{/unless}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.hooks.offenders"}}</h3>
+    {{#if hooks.offendersEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.hooks.offendersEmpty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.hooks.source"}}</th><th>{{localize "FOUNDRY_PROFILER.hooks.hook"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.count"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.worst"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.avg"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.last"}}</th></tr></thead>
+      <tbody>
+        {{#each hooks.offenders}}<tr><td><span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span> {{this.label}}</td><td><code>{{this.hook}}</code></td><td class="num">{{this.count}}</td><td class="num fp-bad">{{this.worstLabel}}</td><td class="num">{{this.avgLabel}}</td><td class="num">{{this.lastLabel}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.hooks.recent"}}</h3>
+    {{#if hooks.recentEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.hooks.recentEmpty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th class="num">{{localize "FOUNDRY_PROFILER.hooks.at"}}</th><th>{{localize "FOUNDRY_PROFILER.hooks.source"}}</th><th>{{localize "FOUNDRY_PROFILER.hooks.hook"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.duration"}}</th></tr></thead>
+      <tbody>
+        {{#each hooks.recent}}<tr><td class="num">{{this.tLabel}}</td><td><span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span> {{this.label}}</td><td><code>{{this.hook}}</code></td><td class="num fp-bad">{{this.durationLabel}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.hooks.longFrames"}}</h3>
+    {{#unless hooks.longEnabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.hooks.longDisabled"}}</p>{{/unless}}
+    {{#if hooks.framesEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.hooks.framesEmpty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th class="num">{{localize "FOUNDRY_PROFILER.hooks.at"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.frameTime"}}</th></tr></thead>
+      <tbody>
+        {{#each hooks.frames}}<tr><td class="num">{{this.tLabel}}</td><td class="num fp-bad">{{this.frameMsLabel}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.hooks.load"}}</h3>
+    {{#unless hooks.allMode}}<p class="fp-hint">{{localize "FOUNDRY_PROFILER.hooks.loadHint"}}</p>{{/unless}}
+    {{#if hooks.loadEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.hooks.loadEmpty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.hooks.source"}}</th><th>{{localize "FOUNDRY_PROFILER.hooks.hook"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.count"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.perSec"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.avg"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.max"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.total"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.hooks.loadCol"}}</th></tr></thead>
+      <tbody>
+        {{#each hooks.loadRows}}<tr><td><span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span> {{this.label}}</td><td><code>{{this.hook}}</code></td><td class="num">{{this.count}}</td><td class="num">{{this.callsPerSec}}</td><td class="num">{{this.avgLabel}}</td><td class="num">{{this.maxLabel}}</td><td class="num">{{this.totalLabel}}</td><td class="num">{{this.msPerSecLabel}}/s</td></tr>{{/each}}
+      </tbody>
+    </table>
     {{/if}}
   </section>
 

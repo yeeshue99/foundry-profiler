@@ -33,7 +33,13 @@ class ProfilerStore {
 
     /** Runtime configuration, hydrated from settings during `init`. */
     this.config = {
-      hookProfileMode: "lifecycle", // "off" | "lifecycle" | "all"
+      hookProfileMode: "lifecycle", // "off" | "lifecycle" | "all" (aggregation scope)
+      flagSlowHooks: true, // log any listener slower than slowHookThreshold
+      slowHookThreshold: 16, // ms; ~one frame budget at 60fps
+      maxSlowEvents: 400,
+      flagLongFrames: true, // log frames longer than longFrameThreshold
+      longFrameThreshold: 50, // ms; ≈ a dip below 20fps for that frame
+      maxLongFrames: 400,
       enableAssets: true,
       enableRuntime: true,
       enableMemory: true,
@@ -48,6 +54,12 @@ class ProfilerStore {
 
     /** id -> { id, type, totalMs, hooks: Map<hook, { count, totalMs, maxMs }> }. */
     this.modules = new Map();
+
+    /** Rolling log of slow listener invocations: [{ t, hook, id, type, duration }]. */
+    this.slowHooks = [];
+
+    /** Rolling log of long frames: [{ t, frameMs }]. */
+    this.longFrames = [];
 
     /** Flat list of observed assets (capped at config.maxAssets). */
     this.assets = [];
@@ -70,18 +82,48 @@ class ProfilerStore {
     return performance.now() - this.startTime;
   }
 
-  /** Whether a given hook should be timed under the current configuration. */
-  shouldTimeHook(hook) {
+  /**
+   * Whether any timing should happen at all. Timing is needed when we either
+   * aggregate hook stats OR flag slow listeners — so slow-hook detection works
+   * even when aggregation mode is "lifecycle" or "off".
+   */
+  timingActive() {
+    return this.config.hookProfileMode !== "off" || this.config.flagSlowHooks;
+  }
+
+  /** Whether a hook's per-listener stats are rolled into the module aggregates. */
+  shouldAggregate(hook) {
     const mode = this.config.hookProfileMode;
-    if (mode === "off") return false;
     if (mode === "all") return true;
-    return LIFECYCLE_HOOKS.has(hook);
+    if (mode === "lifecycle") return LIFECYCLE_HOOKS.has(hook);
+    return false;
   }
 
   // --- Recording -----------------------------------------------------------
 
   recordLifecycle(name) {
     this.lifecycle.push({ name, t: this.elapsed() });
+  }
+
+  /**
+   * Called for every timed hook listener. Updates aggregates (when in scope)
+   * and flags the invocation as slow when it exceeds the threshold.
+   * @param {{id: string, type: string}} src  Resolved source of the listener.
+   * @param {string} hook                      Hook name.
+   * @param {number} duration                  Listener duration in ms.
+   */
+  onHookListener(src, hook, duration) {
+    if (this.shouldAggregate(hook)) this.recordHook(src, hook, duration);
+    if (this.config.flagSlowHooks && duration >= this.config.slowHookThreshold) {
+      this.slowHooks.push({ t: this.elapsed(), hook, id: src.id, type: src.type, duration });
+      if (this.slowHooks.length > this.config.maxSlowEvents) this.slowHooks.shift();
+    }
+  }
+
+  recordLongFrame(frameMs) {
+    if (!this.config.flagLongFrames) return;
+    this.longFrames.push({ t: this.elapsed(), frameMs });
+    if (this.longFrames.length > this.config.maxLongFrames) this.longFrames.shift();
   }
 
   /**
@@ -187,6 +229,15 @@ class ProfilerStore {
         }))
         .sort((a, b) => b.totalMs - a.totalMs),
       assets: this.assets.map((a) => ({ ...a, duration: round(a.duration) })),
+      slowHooks: this.slowHooks.map((e) => ({
+        t: round(e.t, 1),
+        hook: e.hook,
+        id: e.id,
+        type: e.type,
+        label: this.moduleLabel(e),
+        duration: round(e.duration)
+      })),
+      longFrames: this.longFrames.map((e) => ({ t: round(e.t, 1), frameMs: round(e.frameMs, 1) })),
       runtime: this.runtimeSeries,
       memory: this.memorySeries
     };
@@ -198,6 +249,8 @@ class ProfilerStore {
     this.modules.clear();
     this.assets = [];
     this.assetTotals.clear();
+    this.slowHooks = [];
+    this.longFrames = [];
     this.runtimeSeries = [];
     this.memorySeries = [];
     this.frame.lastDrawSample = this.frame.drawCallsTotal;
