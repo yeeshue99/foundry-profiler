@@ -1,18 +1,18 @@
 <div class="fp-root">
 <nav class="fp-tabs" aria-label="Profiler sections">
-  <button type="button" class="fp-tab {{#if isActive.overview}}active{{/if}}" data-action="tab" data-tab="overview">
+  <button type="button" class="fp-tab {{#if isActive.overview}}active{{/if}}" data-tab="overview">
     <i class="fa-solid fa-chart-line"></i> {{localize "FOUNDRY_PROFILER.tabs.overview"}}
   </button>
-  <button type="button" class="fp-tab {{#if isActive.modules}}active{{/if}}" data-action="tab" data-tab="modules">
+  <button type="button" class="fp-tab {{#if isActive.modules}}active{{/if}}" data-tab="modules">
     <i class="fa-solid fa-puzzle-piece"></i> {{localize "FOUNDRY_PROFILER.tabs.modules"}}
   </button>
-  <button type="button" class="fp-tab {{#if isActive.assets}}active{{/if}}" data-action="tab" data-tab="assets">
+  <button type="button" class="fp-tab {{#if isActive.assets}}active{{/if}}" data-tab="assets">
     <i class="fa-solid fa-images"></i> {{localize "FOUNDRY_PROFILER.tabs.assets"}}
   </button>
-  <button type="button" class="fp-tab {{#if isActive.runtime}}active{{/if}}" data-action="tab" data-tab="runtime">
+  <button type="button" class="fp-tab {{#if isActive.runtime}}active{{/if}}" data-tab="runtime">
     <i class="fa-solid fa-gauge-high"></i> {{localize "FOUNDRY_PROFILER.tabs.runtime"}}
   </button>
-  <button type="button" class="fp-tab {{#if isActive.memory}}active{{/if}}" data-action="tab" data-tab="memory">
+  <button type="button" class="fp-tab {{#if isActive.memory}}active{{/if}}" data-tab="memory">
     <i class="fa-solid fa-memory"></i> {{localize "FOUNDRY_PROFILER.tabs.memory"}}
   </button>
 </nav>
@@ -20,8 +20,7 @@
 <div class="fp-body">
 
   {{!-- ===================== OVERVIEW ===================== --}}
-  {{#if isActive.overview}}
-  <section class="fp-pane">
+  <section class="fp-pane {{#if isActive.overview}}active{{/if}}" data-pane="overview">
     <div class="fp-cards">
       <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.session"}}</span><span class="fp-card-value">{{overview.sessionMs}}</span></div>
       <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.fps"}}</span><span class="fp-card-value">{{overview.fpsNow}} <small>/ {{overview.fpsAvg}} avg</small></span></div>
@@ -47,17 +46,15 @@
     </table>
     {{else}}<p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.timeline"}}</p>{{/if}}
   </section>
-  {{/if}}
 
   {{!-- ===================== MODULES ===================== --}}
-  {{#if isActive.modules}}
-  <section class="fp-pane">
+  <section class="fp-pane {{#if isActive.modules}}active{{/if}}" data-pane="modules">
     <p class="fp-hint">{{localize "FOUNDRY_PROFILER.modules.intro"}} <code>{{modules.mode}}</code></p>
     {{#if modules.empty}}
       <p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.modules"}}</p>
     {{else}}
       {{#each modules.rows}}
-      <details class="fp-module">
+      <details class="fp-module" data-module-id="{{this.id}}">
         <summary>
           <span class="fp-module-name">{{this.label}}</span>
           <span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span>
@@ -73,11 +70,9 @@
       {{/each}}
     {{/if}}
   </section>
-  {{/if}}
 
   {{!-- ===================== ASSETS ===================== --}}
-  {{#if isActive.assets}}
-  <section class="fp-pane">
+  <section class="fp-pane {{#if isActive.assets}}active{{/if}}" data-pane="assets">
     {{#unless assets.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.assets.disabled"}}</p>{{/unless}}
     {{#if assets.empty}}
       <p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.assets"}}</p>
@@ -99,11 +94,9 @@
       </table>
     {{/if}}
   </section>
-  {{/if}}
 
   {{!-- ===================== RUNTIME ===================== --}}
-  {{#if isActive.runtime}}
-  <section class="fp-pane">
+  <section class="fp-pane {{#if isActive.runtime}}active{{/if}}" data-pane="runtime">
     {{#unless runtime.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.runtime.disabled"}}</p>{{/unless}}
     {{#if runtime.empty}}
       <p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.runtime"}}</p>
@@ -124,11 +117,9 @@
       {{#unless runtime.drawCalls}}<p class="fp-hint">{{localize "FOUNDRY_PROFILER.runtime.drawsHint"}}</p>{{/unless}}
     {{/if}}
   </section>
-  {{/if}}
 
   {{!-- ===================== MEMORY ===================== --}}
-  {{#if isActive.memory}}
-  <section class="fp-pane">
+  <section class="fp-pane {{#if isActive.memory}}active{{/if}}" data-pane="memory">
     {{#unless memory.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.memory.disabled"}}</p>{{/unless}}
     {{#if memory.empty}}
       <p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.memory"}}</p>
@@ -149,17 +140,16 @@
       <div class="fp-spark-wrap">{{{memory.texSpark}}}</div>
     {{/if}}
   </section>
-  {{/if}}
 
 </div>
 
 <footer class="fp-footer">
-  <button type="button" class="fp-btn" data-action="pause">
+  <button type="button" class="fp-btn" data-act="pause">
     {{#if paused}}<i class="fa-solid fa-play"></i> {{localize "FOUNDRY_PROFILER.actions.resume"}}{{else}}<i class="fa-solid fa-pause"></i> {{localize "FOUNDRY_PROFILER.actions.pause"}}{{/if}}
   </button>
-  <button type="button" class="fp-btn" data-action="reset"><i class="fa-solid fa-trash"></i> {{localize "FOUNDRY_PROFILER.actions.reset"}}</button>
+  <button type="button" class="fp-btn" data-act="reset"><i class="fa-solid fa-trash"></i> {{localize "FOUNDRY_PROFILER.actions.reset"}}</button>
   <span class="fp-spacer"></span>
-  <button type="button" class="fp-btn" data-action="exportJson"><i class="fa-solid fa-file-code"></i> JSON</button>
-  <button type="button" class="fp-btn" data-action="exportCsv"><i class="fa-solid fa-file-csv"></i> CSV</button>
+  <button type="button" class="fp-btn" data-act="exportJson"><i class="fa-solid fa-file-code"></i> JSON</button>
+  <button type="button" class="fp-btn" data-act="exportCsv"><i class="fa-solid fa-file-csv"></i> CSV</button>
 </footer>
 </div>

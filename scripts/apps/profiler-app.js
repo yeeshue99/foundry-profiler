@@ -24,6 +24,8 @@ export class ProfilerApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #timer = null;
   /** @type {number} */
   #scrollTop = 0;
+  /** @type {Set<string>} ids of <details> module rows the user has expanded */
+  #openModules = new Set();
 
   static DEFAULT_OPTIONS = {
     id: "foundry-profiler-app",
@@ -34,14 +36,7 @@ export class ProfilerApp extends HandlebarsApplicationMixin(ApplicationV2) {
       icon: "fa-solid fa-gauge-high",
       resizable: true
     },
-    position: { width: 760, height: 660 },
-    actions: {
-      tab: ProfilerApp.#onTab,
-      pause: ProfilerApp.#onPause,
-      reset: ProfilerApp.#onReset,
-      exportJson: ProfilerApp.#onExportJson,
-      exportCsv: ProfilerApp.#onExportCsv
-    }
+    position: { width: 760, height: 660 }
   };
 
   static PARTS = {
@@ -181,54 +176,97 @@ export class ProfilerApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onRender(context, options) {
     super._onRender?.(context, options);
-    // Restore scroll position of the scrolling body after a re-render.
-    const body = this.element.querySelector(".fp-body");
-    if (body) body.scrollTop = this.#scrollTop;
+    const root = this.element;
+    if (!root) return;
 
-    if (!this.#timer) {
-      this.#timer = window.setInterval(() => {
-        if (this.#paused || !this.rendered) return;
-        const b = this.element?.querySelector(".fp-body");
-        if (b) this.#scrollTop = b.scrollTop;
-        this.render();
-      }, Math.max(store.config.sampleInterval, 500));
+    // Restore transient UI state lost when the part HTML was replaced.
+    const body = root.querySelector(".fp-body");
+    if (body) body.scrollTop = this.#scrollTop;
+    for (const d of root.querySelectorAll(".fp-module")) {
+      if (this.#openModules.has(d.dataset.moduleId)) d.open = true;
     }
+
+    this.#attachListeners(root);
+    this.#startRefresh();
   }
 
   _onClose(options) {
+    this.#stopRefresh();
+    super._onClose?.(options);
+  }
+
+  // --- Interaction (explicit listeners, not the AppV2 action system) -------
+
+  #attachListeners(root) {
+    // Tabs switch instantly via CSS class toggle — no re-render required, so
+    // switching works regardless of refresh timing or action-target quirks.
+    for (const btn of root.querySelectorAll(".fp-tab")) {
+      btn.addEventListener("click", (e) => this.#selectTab(e.currentTarget.dataset.tab));
+    }
+    const on = (sel, fn) => root.querySelector(sel)?.addEventListener("click", fn);
+    on('[data-act="pause"]', () => this.#togglePause());
+    on('[data-act="reset"]', () => {
+      store.reset();
+      this.#openModules.clear();
+      this.refresh();
+    });
+    on('[data-act="exportJson"]', () => exportJSON());
+    on('[data-act="exportCsv"]', () => exportCSV());
+  }
+
+  #selectTab(tab) {
+    if (!tab || !TABS.includes(tab)) return;
+    this.#activeTab = tab;
+    this.#scrollTop = 0;
+    const root = this.element;
+    if (!root) return;
+    for (const b of root.querySelectorAll(".fp-tab")) b.classList.toggle("active", b.dataset.tab === tab);
+    for (const p of root.querySelectorAll(".fp-pane")) p.classList.toggle("active", p.dataset.pane === tab);
+    const body = root.querySelector(".fp-body");
+    if (body) body.scrollTop = 0;
+  }
+
+  #togglePause() {
+    this.#paused = !this.#paused;
+    const btn = this.element?.querySelector('[data-act="pause"]');
+    if (!btn) return;
+    const key = this.#paused ? "resume" : "pause";
+    const icon = this.#paused ? "fa-play" : "fa-pause";
+    btn.innerHTML = `<i class="fa-solid ${icon}"></i> ${game.i18n.localize(`FOUNDRY_PROFILER.actions.${key}`)}`;
+  }
+
+  // --- Live refresh --------------------------------------------------------
+
+  /** Capture transient UI state, then re-render with the latest data. */
+  refresh() {
+    this.#captureState();
+    this.render();
+  }
+
+  #captureState() {
+    const root = this.element;
+    if (!root) return;
+    const body = root.querySelector(".fp-body");
+    if (body) this.#scrollTop = body.scrollTop;
+    this.#openModules = new Set(
+      [...root.querySelectorAll(".fp-module[open]")].map((d) => d.dataset.moduleId).filter(Boolean)
+    );
+  }
+
+  #startRefresh() {
+    if (this.#timer) return;
+    const interval = Math.max(store.config.sampleInterval, 500);
+    this.#timer = window.setInterval(() => {
+      // _onClose stops the timer, so reaching here means the app is still open.
+      if (this.#paused || !this.element?.isConnected) return;
+      this.refresh();
+    }, interval);
+  }
+
+  #stopRefresh() {
     if (this.#timer) {
       clearInterval(this.#timer);
       this.#timer = null;
     }
-    super._onClose?.(options);
-  }
-
-  // --- Actions -------------------------------------------------------------
-
-  static #onTab(event, target) {
-    const tab = target.dataset.tab;
-    if (tab && TABS.includes(tab)) {
-      this.#activeTab = tab;
-      this.#scrollTop = 0;
-      this.render();
-    }
-  }
-
-  static #onPause() {
-    this.#paused = !this.#paused;
-    this.render();
-  }
-
-  static #onReset() {
-    store.reset();
-    this.render();
-  }
-
-  static #onExportJson() {
-    exportJSON();
-  }
-
-  static #onExportCsv() {
-    exportCSV();
   }
 }

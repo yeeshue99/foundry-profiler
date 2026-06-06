@@ -59,6 +59,15 @@
   padding: 10px 12px;
 }
 
+/* All panes are rendered; only the active one is shown. */
+.foundry-profiler .fp-pane {
+  display: none;
+}
+
+.foundry-profiler .fp-pane.active {
+  display: block;
+}
+
 .foundry-profiler .fp-pane h3 {
   margin: 14px 0 6px;
   border-bottom: 1px solid var(--fp-border);
