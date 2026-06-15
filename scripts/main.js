@@ -6,6 +6,10 @@
  * listener registrations, early asset loads, and long animation frames during
  * boot. Per-frame / system collectors that need `game`/`canvas`/CONFIG are
  * installed during `init`/`ready`.
+ *
+ * Every collector and lifecycle step is installed through `safe()`: a failure
+ * in one collector (e.g. an API quirk in a specific client) must never abort
+ * the rest, which would leave the module with no settings/keybinding/dashboard.
  */
 
 import { MODULE_ID, store } from "./store.js";
@@ -23,14 +27,23 @@ import { computeHealth } from "./health.js";
 import { ProfilerApp } from "./apps/profiler-app.js";
 import { registerSettings, applySettings } from "./util/settings.js";
 
+/** Run a step; log (don't throw) so one failure can't take the module down. */
+function safe(label, fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.error(`${MODULE_ID} | "${label}" failed — continuing without it.`, err);
+  }
+}
+
 // --- Install early instrumentation (import time) ---------------------------
-installHookProfiler();
-installAssetProfiler();
-installAssetExtras();
-installLoafProfiler();
-installErrorProfiler();
-installDocProfiler();
-installInputProfiler();
+safe("hook profiler", installHookProfiler);
+safe("asset profiler", installAssetProfiler);
+safe("asset extras (compendium/scene)", installAssetExtras);
+safe("jank (LoAF) profiler", installLoafProfiler);
+safe("error profiler", installErrorProfiler);
+safe("document profiler", installDocProfiler);
+safe("input-latency profiler", installInputProfiler);
 
 // --- Boot lifecycle markers (registered as early as possible) --------------
 /** Record a lifecycle marker in the timeline and emit a User Timing mark. */
@@ -54,8 +67,14 @@ Hooks.on("canvasTearDown", () => phase("canvasTearDown"));
 let appInstance = null;
 
 function openProfiler() {
-  if (!appInstance) appInstance = new ProfilerApp();
-  appInstance.render(true);
+  try {
+    if (!appInstance) appInstance = new ProfilerApp();
+    appInstance.render(true);
+  } catch (err) {
+    console.error(`${MODULE_ID} | failed to open the dashboard.`, err);
+    globalThis.ui?.notifications?.error("Foundry Profiler failed to open — see the console (F12) for details.");
+    appInstance = null; // let the next attempt rebuild from scratch
+  }
   return appInstance;
 }
 
@@ -88,44 +107,49 @@ function addSceneControl(controls) {
 
 // --- Lifecycle -------------------------------------------------------------
 Hooks.once("init", () => {
-  phase("init");
-  registerSettings();
-  applySettings();
-  installRuntimeProfiler();
-  installMemoryProfiler();
-
-  game.keybindings.register(MODULE_ID, "open", {
-    name: "FOUNDRY_PROFILER.keybind.open",
-    editable: [{ key: "KeyP", modifiers: ["Control", "Shift"] }],
-    onDown: () => {
-      openProfiler();
-      return true;
-    }
+  safe("lifecycle marker (init)", () => phase("init"));
+  safe("settings registration", () => {
+    registerSettings();
+    applySettings();
   });
+  safe("runtime profiler", installRuntimeProfiler);
+  safe("memory profiler", installMemoryProfiler);
+  safe("keybinding", () =>
+    game.keybindings.register(MODULE_ID, "open", {
+      name: "FOUNDRY_PROFILER.keybind.open",
+      editable: [{ key: "KeyP", modifiers: ["Control", "Shift"] }],
+      onDown: () => {
+        openProfiler();
+        return true;
+      }
+    })
+  );
 });
 
 Hooks.once("ready", () => {
-  phase("ready");
-  try {
-    performance.measure(`${MODULE_ID}:boot`, `${MODULE_ID}:init`, `${MODULE_ID}:ready`);
-  } catch {
-    /* boot marks unavailable */
-  }
-
-  installLibwrapperProfiler();
-  installDnd5eProfiler();
-
-  const api = {
-    open: openProfiler,
-    store,
-    reset: () => store.reset(),
-    snapshot: () => store.snapshot(),
-    health: () => computeHealth(store)
-  };
-  const mod = game.modules.get(MODULE_ID);
-  if (mod) mod.api = api;
-  globalThis.FoundryProfiler = api;
-  console.log(`${MODULE_ID} | ready — open with Ctrl+Shift+P or game.modules.get("${MODULE_ID}").api.open()`);
+  safe("lifecycle marker (ready)", () => {
+    phase("ready");
+    try {
+      performance.measure(`${MODULE_ID}:boot`, `${MODULE_ID}:init`, `${MODULE_ID}:ready`);
+    } catch {
+      /* boot marks unavailable */
+    }
+  });
+  safe("libWrapper profiler", installLibwrapperProfiler);
+  safe("dnd5e profiler", installDnd5eProfiler);
+  safe("expose API", () => {
+    const api = {
+      open: openProfiler,
+      store,
+      reset: () => store.reset(),
+      snapshot: () => store.snapshot(),
+      health: () => computeHealth(store)
+    };
+    const mod = game.modules.get(MODULE_ID);
+    if (mod) mod.api = api;
+    globalThis.FoundryProfiler = api;
+    console.log(`${MODULE_ID} | ready — open with Ctrl+Shift+P or game.modules.get("${MODULE_ID}").api.open()`);
+  });
 });
 
 Hooks.on("getSceneControlButtons", (controls) => {
