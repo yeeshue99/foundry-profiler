@@ -91,3 +91,58 @@ export function installAssetProfiler() {
     observer.observe({ entryTypes: ["resource"] });
   }
 }
+
+// --- Compendium index timing + per-scene asset budget ----------------------
+
+let sceneWindow = null;
+
+/** Wrap CompendiumCollection#getIndex to time per-pack index loads. */
+function wrapGetIndex() {
+  const proto = globalThis.foundry?.documents?.collections?.CompendiumCollection?.prototype;
+  if (!proto || typeof proto.getIndex !== "function" || proto.getIndex.__fpWrapped) return;
+  const orig = proto.getIndex;
+  const fn = async function profiledGetIndex(...args) {
+    if (!store.config.enableCompendiumTiming) return orig.apply(this, args);
+    const t0 = performance.now();
+    const result = await orig.apply(this, args);
+    try {
+      const id = this.metadata?.id ?? this.collection ?? "pack";
+      store.recordPackIndex(id, performance.now() - t0, this.index?.size ?? result?.size ?? 0);
+    } catch {
+      /* ignore */
+    }
+    return result;
+  };
+  fn.__fpWrapped = true;
+  fn.__fpOrig = orig;
+  proto.getIndex = fn;
+}
+
+/**
+ * Bound each scene's asset cost by the canvasInit -> canvasReady span and the
+ * resource entries that landed within it. Computed after a short delay so
+ * late-arriving texture loads are included.
+ */
+function installSceneBudget() {
+  Hooks.on("canvasInit", () => {
+    if (!store.config.enableCompendiumTiming) return;
+    sceneWindow = { t0: performance.now(), id: canvas?.scene?.id, name: canvas?.scene?.name };
+  });
+  Hooks.on("canvasReady", () => {
+    if (!store.config.enableCompendiumTiming || !sceneWindow) return;
+    const t1 = performance.now();
+    const w = sceneWindow;
+    sceneWindow = null;
+    setTimeout(() => {
+      const inWin = store.assets.filter((a) => a.startTime >= w.t0 && a.startTime <= t1);
+      const bytes = inWin.reduce((s, a) => s + (a.size || 0), 0);
+      store.recordSceneBudget({ sceneId: w.id, name: w.name || "(scene)", spanMs: t1 - w.t0, count: inWin.length, bytes });
+    }, 2000);
+  });
+}
+
+/** Install the compendium + scene-budget extensions (call once, after core loads). */
+export function installAssetExtras() {
+  wrapGetIndex();
+  installSceneBudget();
+}

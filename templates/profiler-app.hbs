@@ -3,11 +3,23 @@
   <button type="button" class="fp-tab {{#if isActive.overview}}active{{/if}}" data-tab="overview">
     <i class="fa-solid fa-chart-line"></i> {{localize "FOUNDRY_PROFILER.tabs.overview"}}
   </button>
+  <button type="button" class="fp-tab {{#if isActive.health}}active{{/if}}" data-tab="health">
+    <i class="fa-solid fa-heart-pulse"></i> {{localize "FOUNDRY_PROFILER.tabs.health"}}
+  </button>
   <button type="button" class="fp-tab {{#if isActive.modules}}active{{/if}}" data-tab="modules">
     <i class="fa-solid fa-puzzle-piece"></i> {{localize "FOUNDRY_PROFILER.tabs.modules"}}
   </button>
   <button type="button" class="fp-tab {{#if isActive.hooks}}active{{/if}}" data-tab="hooks">
     <i class="fa-solid fa-bolt"></i> {{localize "FOUNDRY_PROFILER.tabs.hooks"}}
+  </button>
+  <button type="button" class="fp-tab {{#if isActive.jank}}active{{/if}}" data-tab="jank">
+    <i class="fa-solid fa-film"></i> {{localize "FOUNDRY_PROFILER.tabs.jank"}}
+  </button>
+  <button type="button" class="fp-tab {{#if isActive.documents}}active{{/if}}" data-tab="documents">
+    <i class="fa-solid fa-database"></i> {{localize "FOUNDRY_PROFILER.tabs.documents"}}
+  </button>
+  <button type="button" class="fp-tab {{#if isActive.stability}}active{{/if}}" data-tab="stability">
+    <i class="fa-solid fa-triangle-exclamation"></i> {{localize "FOUNDRY_PROFILER.tabs.stability"}}
   </button>
   <button type="button" class="fp-tab {{#if isActive.assets}}active{{/if}}" data-tab="assets">
     <i class="fa-solid fa-images"></i> {{localize "FOUNDRY_PROFILER.tabs.assets"}}
@@ -17,6 +29,9 @@
   </button>
   <button type="button" class="fp-tab {{#if isActive.memory}}active{{/if}}" data-tab="memory">
     <i class="fa-solid fa-memory"></i> {{localize "FOUNDRY_PROFILER.tabs.memory"}}
+  </button>
+  <button type="button" class="fp-tab {{#if isActive.system}}active{{/if}}" data-tab="system">
+    <i class="fa-solid fa-dice-d20"></i> {{localize "FOUNDRY_PROFILER.tabs.system"}}
   </button>
 </nav>
 
@@ -31,6 +46,10 @@
       <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.textures"}}</span><span class="fp-card-value">{{overview.texBytes}}</span></div>
       <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.modules"}}</span><span class="fp-card-value">{{overview.moduleCount}}</span></div>
       <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.assets"}}</span><span class="fp-card-value">{{overview.assetCount}} <small>/ {{overview.assetBytes}}</small></span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.topJank"}}</span><span class="fp-card-value fp-small-value">{{overview.topJank}}</span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.slow"}}</span><span class="fp-card-value">{{overview.slowCount}}</span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.errors"}}</span><span class="fp-card-value">{{overview.errorCount}} <small>/ {{overview.warnCount}} warn</small></span></div>
+      <div class="fp-card"><span class="fp-card-label">{{localize "FOUNDRY_PROFILER.overview.deprecations"}}</span><span class="fp-card-value">{{overview.depCount}}</span></div>
     </div>
 
     <h3>{{localize "FOUNDRY_PROFILER.overview.environment"}}</h3>
@@ -48,6 +67,42 @@
       </tbody>
     </table>
     {{else}}<p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.timeline"}}</p>{{/if}}
+  </section>
+
+  {{!-- ===================== HEALTH ===================== --}}
+  <section class="fp-pane {{#if isActive.health}}active{{/if}}" data-pane="health">
+    <p class="fp-hint">{{localize "FOUNDRY_PROFILER.health.intro"}}</p>
+    {{#unless health.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.health.disabled"}}</p>{{/unless}}
+    {{#if health.empty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.empty.health"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr>
+        <th class="num">{{localize "FOUNDRY_PROFILER.health.score"}}</th>
+        <th>{{localize "FOUNDRY_PROFILER.health.module"}}</th>
+        <th class="num">{{localize "FOUNDRY_PROFILER.health.jank"}}</th>
+        <th class="num">{{localize "FOUNDRY_PROFILER.health.steady"}}</th>
+        <th class="num">{{localize "FOUNDRY_PROFILER.health.boot"}}</th>
+        <th class="num">{{localize "FOUNDRY_PROFILER.health.errors"}}</th>
+        <th class="num">{{localize "FOUNDRY_PROFILER.health.deps"}}</th>
+        <th class="num">{{localize "FOUNDRY_PROFILER.health.conflicts"}}</th>
+        <th>{{localize "FOUNDRY_PROFILER.health.flags"}}</th>
+      </tr></thead>
+      <tbody>
+        {{#each health.rows}}<tr>
+          <td class="num {{this.scoreClass}}"><strong>{{this.score}}</strong></td>
+          <td class="fp-ellipsis"><span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span> {{this.label}}{{#if this.outOfRange}} <i class="fa-solid fa-triangle-exclamation fp-bad"></i>{{/if}}</td>
+          <td class="num">{{this.jankLabel}}</td>
+          <td class="num">{{this.steadyLabel}}</td>
+          <td class="num">{{this.bootLabel}}</td>
+          <td class="num">{{this.errors}}</td>
+          <td class="num">{{this.deps}}</td>
+          <td class="num">{{this.conflicts}}</td>
+          <td class="fp-flags">{{this.flags}}</td>
+        </tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
   </section>
 
   {{!-- ===================== MODULES ===================== --}}
@@ -71,6 +126,18 @@
         </table>
       </details>
       {{/each}}
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.modules.startup"}}</h3>
+    {{#if modules.bootEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.modules.startupEmpty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.health.module"}}</th><th class="num">init</th><th class="num">i18n</th><th class="num">setup</th><th class="num">ready</th><th class="num">{{localize "FOUNDRY_PROFILER.modules.total"}}</th></tr></thead>
+      <tbody>
+        {{#each modules.boot}}<tr><td class="fp-ellipsis"><span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span> {{this.label}}</td><td class="num">{{this.initLabel}}</td><td class="num">{{this.i18nLabel}}</td><td class="num">{{this.setupLabel}}</td><td class="num">{{this.readyLabel}}</td><td class="num">{{this.totalLabel}}</td></tr>{{/each}}
+      </tbody>
+    </table>
     {{/if}}
   </section>
 
@@ -135,6 +202,117 @@
     {{/if}}
   </section>
 
+  {{!-- ===================== JANK (LoAF) ===================== --}}
+  <section class="fp-pane {{#if isActive.jank}}active{{/if}}" data-pane="jank">
+    <p class="fp-hint">{{localize "FOUNDRY_PROFILER.jank.intro"}} <code>{{jank.mode}}</code></p>
+    {{#unless jank.supported}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.jank.unsupported"}}</p>{{/unless}}
+    {{#unless jank.isLoaf}}{{#if jank.supported}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.jank.longtask"}}</p>{{/if}}{{/unless}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.jank.byPackage"}}</h3>
+    {{#if jank.packagesEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.jank.empty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.jank.package"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.blocking"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.perSec"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.frames"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.worst"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.layout"}}</th><th>{{localize "FOUNDRY_PROFILER.jank.topInvoker"}}</th></tr></thead>
+      <tbody>
+        {{#each jank.packages}}<tr><td class="fp-ellipsis"><span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span> {{this.label}}</td><td class="num">{{this.scriptLabel}}</td><td class="num">{{this.perSecLabel}}</td><td class="num">{{this.frames}}</td><td class="num fp-bad">{{this.worstLabel}}</td><td class="num">{{this.forcedLabel}}</td><td class="fp-ellipsis"><code>{{this.topInvoker}}</code></td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.jank.recentFrames"}}</h3>
+    {{#if jank.eventsEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.jank.framesEmpty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th class="num">{{localize "FOUNDRY_PROFILER.hooks.at"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.frameTime"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.blocking"}}</th><th>{{localize "FOUNDRY_PROFILER.jank.owner"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.ownerMs"}}</th></tr></thead>
+      <tbody>
+        {{#each jank.events}}<tr><td class="num">{{this.tLabel}}</td><td class="num fp-bad">{{this.durationLabel}}</td><td class="num">{{this.blockingLabel}}</td><td class="fp-ellipsis"><span class="fp-tag fp-tag-{{this.ownerType}}">{{this.ownerType}}</span> {{this.ownerLabel}}</td><td class="num">{{this.ownerMsLabel}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.jank.input"}}</h3>
+    {{#if jank.inputWorst}}<p class="fp-hint">{{localize "FOUNDRY_PROFILER.jank.inputWorst"}}: <strong>{{jank.inputWorst.name}}</strong> {{jank.inputWorst.durationLabel}} ({{localize "FOUNDRY_PROFILER.jank.inputDelay"}} {{jank.inputWorst.delayLabel}})</p>{{/if}}
+    {{#if jank.inputEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.jank.inputEmpty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.jank.event"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.total"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.inputDelay"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.jank.processing"}}</th></tr></thead>
+      <tbody>
+        {{#each jank.inputEvents}}<tr><td>{{this.name}}</td><td class="num fp-bad">{{this.durationLabel}}</td><td class="num">{{this.delayLabel}}</td><td class="num">{{this.processingLabel}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+  </section>
+
+  {{!-- ===================== DOCUMENTS ===================== --}}
+  <section class="fp-pane {{#if isActive.documents}}active{{/if}}" data-pane="documents">
+    <p class="fp-hint">{{localize "FOUNDRY_PROFILER.documents.intro"}}</p>
+    {{#unless documents.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.documents.disabled"}}</p>{{/unless}}
+    {{#if documents.empty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.documents.empty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.documents.op"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.documents.count"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.documents.avg"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.documents.p95"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.documents.max"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.documents.spanAvg"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.documents.spanMax"}}</th></tr></thead>
+      <tbody>
+        {{#each documents.rows}}<tr><td><code>{{this.hook}}</code></td><td class="num">{{this.count}}</td><td class="num">{{this.avgLabel}}</td><td class="num">{{this.p95Label}}</td><td class="num fp-bad">{{this.maxLabel}}</td><td class="num">{{this.spanAvgLabel}}</td><td class="num">{{this.spanMaxLabel}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+  </section>
+
+  {{!-- ===================== STABILITY ===================== --}}
+  <section class="fp-pane {{#if isActive.stability}}active{{/if}}" data-pane="stability">
+    <h3>{{localize "FOUNDRY_PROFILER.stability.perModule"}}</h3>
+    {{#if stability.perModuleEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.stability.noErrors"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.health.module"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.stability.errors"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.stability.warns"}}</th></tr></thead>
+      <tbody>
+        {{#each stability.perModule}}<tr><td class="fp-ellipsis"><span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span> {{this.label}}</td><td class="num fp-bad">{{this.error}}</td><td class="num">{{this.warn}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.stability.deprecations"}}</h3>
+    {{#if stability.deprecationsEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.stability.noDeprecations"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.health.module"}}</th><th>{{localize "FOUNDRY_PROFILER.stability.api"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.stability.count"}}</th></tr></thead>
+      <tbody>
+        {{#each stability.deprecations}}<tr><td class="fp-ellipsis"><span class="fp-tag fp-tag-{{this.type}}">{{this.type}}</span> {{this.label}}</td><td class="fp-ellipsis">{{this.api}}</td><td class="num">{{this.count}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    {{#if stability.libwrapperActive}}
+    <h3>{{localize "FOUNDRY_PROFILER.stability.conflicts"}}</h3>
+    {{#if stability.conflictsEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.stability.noConflicts"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.stability.module"}}</th><th>{{localize "FOUNDRY_PROFILER.stability.conflicting"}}</th><th>{{localize "FOUNDRY_PROFILER.stability.target"}}</th></tr></thead>
+      <tbody>
+        {{#each stability.conflicts}}<tr><td>{{this.module}}</td><td>{{this.conflicting}}</td><td class="fp-ellipsis"><code>{{this.target}}</code></td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.stability.log"}}</h3>
+    {{#if stability.log.length}}
+    <table class="fp-table">
+      <thead><tr><th class="num">{{localize "FOUNDRY_PROFILER.hooks.at"}}</th><th>{{localize "FOUNDRY_PROFILER.stability.level"}}</th><th>{{localize "FOUNDRY_PROFILER.health.module"}}</th><th>{{localize "FOUNDRY_PROFILER.stability.message"}}</th></tr></thead>
+      <tbody>
+        {{#each stability.log}}<tr><td class="num">{{this.tLabel}}</td><td><span class="fp-tag">{{this.level}}</span></td><td class="fp-ellipsis">{{this.label}}</td><td class="fp-ellipsis" title="{{this.message}}">{{this.message}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{else}}<p class="fp-empty">{{localize "FOUNDRY_PROFILER.stability.noLog"}}</p>{{/if}}
+  </section>
+
   {{!-- ===================== ASSETS ===================== --}}
   <section class="fp-pane {{#if isActive.assets}}active{{/if}}" data-pane="assets">
     {{#unless assets.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.assets.disabled"}}</p>{{/unless}}
@@ -156,6 +334,30 @@
           {{#each assets.slowest}}<tr><td class="fp-ellipsis" title="{{this.name}}">{{this.name}}{{#if this.cached}} <span class="fp-cached">cached</span>{{/if}}</td><td><span class="fp-tag fp-cat-{{this.category}}">{{this.category}}</span></td><td class="num">{{this.durationLabel}}</td><td class="num">{{this.sizeLabel}}</td></tr>{{/each}}
         </tbody>
       </table>
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.assets.scenes"}}</h3>
+    {{#if assets.scenesEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.assets.scenesEmpty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.assets.scene"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.loadTime"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.count"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.size"}}</th></tr></thead>
+      <tbody>
+        {{#each assets.scenes}}<tr><td class="fp-ellipsis">{{this.name}}</td><td class="num">{{this.spanLabel}}</td><td class="num">{{this.count}}</td><td class="num">{{this.bytesLabel}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    <h3>{{localize "FOUNDRY_PROFILER.assets.packs"}}</h3>
+    {{#if assets.packsEmpty}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.assets.packsEmpty"}}</p>
+    {{else}}
+    <table class="fp-table">
+      <thead><tr><th>{{localize "FOUNDRY_PROFILER.assets.pack"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.indexTime"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.assets.entries"}}</th></tr></thead>
+      <tbody>
+        {{#each assets.packs}}<tr><td class="fp-ellipsis">{{this.packId}}</td><td class="num">{{this.msLabel}}</td><td class="num">{{this.size}}</td></tr>{{/each}}
+      </tbody>
+    </table>
     {{/if}}
   </section>
 
@@ -203,6 +405,26 @@
       <h3>{{localize "FOUNDRY_PROFILER.memory.texTrend"}}</h3>
       <div class="fp-spark-wrap">{{{memory.texSpark}}}</div>
     {{/if}}
+  </section>
+
+  {{!-- ===================== SYSTEM (dnd5e) ===================== --}}
+  <section class="fp-pane {{#if isActive.system}}active{{/if}}" data-pane="system">
+    <p class="fp-hint">{{localize "FOUNDRY_PROFILER.system.intro"}} <code>{{system.systemId}}</code></p>
+    {{#unless system.detected}}
+      <p class="fp-empty">{{localize "FOUNDRY_PROFILER.system.notDnd5e"}}</p>
+    {{else}}
+      {{#unless system.enabled}}<p class="fp-hint fp-warn">{{localize "FOUNDRY_PROFILER.system.disabled"}}</p>{{/unless}}
+      {{#if system.empty}}
+        <p class="fp-empty">{{localize "FOUNDRY_PROFILER.system.empty"}}</p>
+      {{else}}
+      <table class="fp-table">
+        <thead><tr><th>{{localize "FOUNDRY_PROFILER.system.op"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.system.count"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.system.avg"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.system.max"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.system.total"}}</th><th class="num">{{localize "FOUNDRY_PROFILER.system.peakItems"}}</th></tr></thead>
+        <tbody>
+          {{#each system.ops}}<tr><td><code>{{this.op}}</code></td><td class="num">{{this.count}}</td><td class="num">{{this.avgLabel}}</td><td class="num fp-bad">{{this.maxLabel}}</td><td class="num">{{this.totalLabel}}</td><td class="num">{{this.max}}</td></tr>{{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+    {{/unless}}
   </section>
 
 </div>

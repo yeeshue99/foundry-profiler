@@ -99,3 +99,62 @@ test("snapshot includes diagnostics; reset clears them", () => {
   assert.equal(store.slowHooks.length, 0);
   assert.equal(store.longFrames.length, 0);
 });
+
+test("recordLoaf aggregates per package and picks the dominant owner", () => {
+  fresh();
+  store.recordLoaf({
+    t: 100,
+    duration: 80,
+    blockingDuration: 30,
+    layoutMs: 5,
+    scripts: [
+      { id: "mod-a", type: "module", duration: 60, forced: 2, fn: "onTick" },
+      { id: "mod-b", type: "module", duration: 10, forced: 0, fn: "x" }
+    ]
+  });
+  assert.equal(store.loaf.frames, 1);
+  assert.equal(store.loaf.packages.get("mod-a").scriptMs, 60);
+  assert.equal(store.loaf.events[0].owner, "mod-a"); // dominant script time
+  assert.equal(store.loaf.events[0].ownerMs, 60);
+});
+
+test("recordDocOp aggregates counts and pre->post spans", () => {
+  fresh();
+  store.recordDocOp("updateToken", 0.5, 12);
+  store.recordDocOp("updateToken", 0.7, 20);
+  store.recordDocOp("createChatMessage", 0, null); // count-only
+  const tok = store.docOps.get("updateToken");
+  assert.equal(tok.count, 2);
+  assert.equal(tok.spanCount, 2);
+  assert.equal(tok.spanMax, 20);
+  assert.equal(store.docOps.get("createChatMessage").count, 1);
+});
+
+test("recordError tallies per module and recordDeprecation dedups by api", () => {
+  fresh();
+  store.recordError({ level: "error", id: "mod-x", type: "module", message: "boom" });
+  store.recordError({ level: "warn", id: "mod-x", type: "module", message: "careful" });
+  const m = store.errors.perModule.get("mod-x");
+  assert.equal(m.error, 1);
+  assert.equal(m.warn, 1);
+  assert.equal(store.errors.log.length, 2);
+
+  store.recordDeprecation({ id: "mod-y", type: "module", api: "Old.thing", message: "deprecated" });
+  store.recordDeprecation({ id: "mod-y", type: "module", api: "Old.thing", message: "deprecated" });
+  assert.equal(store.deprecations.size, 1);
+  assert.equal(store.deprecations.get("mod-y|Old.thing").count, 2);
+});
+
+test("reset clears the new diagnostics buckets", () => {
+  fresh();
+  store.recordLoaf({ t: 1, duration: 60, blockingDuration: 10, layoutMs: 0, scripts: [{ id: "m", type: "module", duration: 60, forced: 0, fn: "f" }] });
+  store.recordDocOp("updateActor", 1, 5);
+  store.recordError({ level: "error", id: "m", type: "module", message: "e" });
+  store.recordDeprecation({ id: "m", type: "module", api: "a", message: "d" });
+  store.reset();
+  assert.equal(store.loaf.frames, 0);
+  assert.equal(store.loaf.packages.size, 0);
+  assert.equal(store.docOps.size, 0);
+  assert.equal(store.errors.log.length, 0);
+  assert.equal(store.deprecations.size, 0);
+});

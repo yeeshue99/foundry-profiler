@@ -1,11 +1,13 @@
 name: Release
 
-# Create a GitHub Release (e.g. tag v1.2.3) and this workflow stamps the
-# version into the manifest, builds the archive, and attaches
-# module.json + module.zip to the release.
+# Push a tag like v1.2.3 and this workflow stamps the version into the
+# manifest, builds the archive, creates the GitHub Release, and attaches
+# module.json + module.zip so Foundry can install/update from
+# releases/latest/download/module.json.
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - "v*"
 
 permissions:
   contents: write
@@ -52,7 +54,15 @@ jobs:
       - name: Build package
         run: npm run package
 
-      - name: Upload release assets
+      - name: Create release and upload assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.ref_name }}" dist/module.json dist/module.zip --clobber
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/module.json dist/module.zip --clobber
+          else
+            gh release create "$TAG" dist/module.json dist/module.zip \
+              --title "$TAG" \
+              --notes "Automated release of Foundry Profiler $TAG. Install/update manifest: https://github.com/${{ github.repository }}/releases/latest/download/module.json"
+          fi

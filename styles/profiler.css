@@ -219,6 +219,28 @@
   font-weight: bold;
 }
 
+.foundry-profiler .fp-warn-text {
+  color: var(--color-level-warning, #b58b00);
+  font-weight: bold;
+}
+
+.foundry-profiler .fp-ok {
+  color: var(--color-level-success, #18520b);
+}
+
+/* Smaller value text for cards holding a label rather than a number. */
+.foundry-profiler .fp-small-value {
+  font-size: 13px;
+  font-weight: normal;
+}
+
+/* Health-score flag column: wrap, de-emphasized. */
+.foundry-profiler .fp-flags {
+  font-size: 11px;
+  opacity: 0.85;
+  white-space: normal;
+}
+
 /* --- Sparklines --- */
 .foundry-profiler .fp-spark-wrap {
   border: 1px solid var(--fp-border);

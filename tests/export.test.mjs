@@ -20,7 +20,15 @@ const sampleSnapshot = {
   assetTotals: [{ category: "image", count: 3, totalMs: 30, totalBytes: 4096 }],
   assets: [
     { name: "map.webp", category: "image", type: "fetch", duration: 10, size: 2048, cached: false, startTime: 5, url: "https://h/map.webp" }
-  ]
+  ],
+  loaf: {
+    mode: "loaf",
+    frames: 2,
+    packages: [{ id: "alpha", label: "Alpha", type: "module", scriptMs: 40, forcedMs: 5, frames: 2, worstMs: 30, topInvoker: "event-listener:onClick" }]
+  },
+  docOps: [{ hook: "updateToken", count: 100, avgMs: 0.5, p95Ms: 1.2, maxMs: 4, spanAvgMs: 12, spanMaxMs: 40 }],
+  errors: { perModule: [{ id: "beta", label: "Beta", type: "module", error: 3, warn: 1 }] },
+  deprecations: [{ id: "beta", label: "Beta", type: "module", api: "Old.api()", count: 5 }]
 };
 
 test("buildCsv emits all three sections with headers", () => {
@@ -41,4 +49,22 @@ test("buildCsv writes data rows and escapes commas in fields", () => {
 test("buildCsv uses CRLF line endings", () => {
   const csv = buildCsv(sampleSnapshot);
   assert.ok(csv.includes("\r\n"));
+});
+
+test("buildCsv emits the diagnostics sections", () => {
+  const csv = buildCsv(sampleSnapshot);
+  assert.match(csv, /JANK BY PACKAGE,mode=loaf,frames=2/);
+  assert.match(csv, /alpha,Alpha,module,40,5,2,30,event-listener:onClick/);
+  assert.match(csv, /\r\nDOCUMENT OPS\r\n/);
+  assert.match(csv, /updateToken,100,0\.5,1\.2,4,12,40/);
+  assert.match(csv, /\r\nERRORS BY PACKAGE\r\n/);
+  assert.match(csv, /beta,Beta,module,3,1/);
+  assert.match(csv, /\r\nDEPRECATIONS\r\n/);
+  assert.match(csv, /beta,Beta,module,Old\.api\(\),5/);
+});
+
+test("buildCsv tolerates a snapshot missing the new sections", () => {
+  const minimal = { meta: {}, modules: [], assetTotals: [], assets: [] };
+  const csv = buildCsv(minimal);
+  assert.match(csv, /JANK BY PACKAGE,mode=n\/a/);
 });

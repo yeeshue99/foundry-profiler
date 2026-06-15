@@ -9,11 +9,15 @@ JSON/CSV export.
 
 | Area | What you get | How it's measured |
 | --- | --- | --- |
-| **Module / hook timing** | Per-module (and system/world/core) time spent in lifecycle hooks, with per-hook call counts, totals and worst-case durations. | `Hooks.on` is wrapped at module load; each listener is timed and attributed to its source script via the call stack. |
-| **Hook diagnostics (FPS drops)** | Flags any hook listener that exceeds a threshold (default 16ms ≈ one frame), grouped by offending source+hook and as a timestamped log; plus a long-frame log and a cumulative per-hook load table (calls/s, avg, max, ms/s). | Every listener is timed; slow ones are logged independent of the aggregation mode. Long frames come from a per-frame ticker check. Correlate frame spikes with slow listeners by timestamp. |
-| **Asset loading** | Every image / audio / video / font / data / script / style load, with duration, size and cache status, aggregated by category and ranked by slowest. | A `PerformanceObserver` on `resource` entries (with buffered replay), so it captures loads from any code path. |
-| **Runtime / render** | Live FPS (now / avg / min / max), frame time, and optional WebGL draws-per-second. | Sampled from the canvas PIXI ticker; draw calls via an opt-in WebGL context wrap. |
-| **Memory** | JS heap (used / total / limit) and estimated PIXI texture memory + texture count, both as trend sparklines. | `performance.memory` (Chromium/Electron) and a walk of PIXI's base-texture cache. |
+| **Module health score** | A single ranked "which module is bad" leaderboard joining every signal below (jank, errors, steady load, boot cost, deprecations, libWrapper conflicts, footprint, core-compatibility) into a 0-100 score. | Computed on demand over the store + live package metadata. The **Health** tab. |
+| **Jank attribution (FPS drops)** | The scripts/packages that caused each slow frame: per-package blocking time, per-frame owner, top invoker, layout-thrash, plus input latency. | **Long Animation Frames API** (`long-animation-frame`), attributing `PerformanceScriptTiming.sourceURL` to `/modules/<id>/` (falls back to `longtask`). The **Jank** tab. |
+| **Module / hook timing** | Per-module (and system) time in hooks, per-hook counts/totals/worst, a per-phase startup breakdown, plus slow-listener flagging and a long-frame log. | `Hooks.on` wrapped at load; listeners timed and attributed via the call stack. The **Modules** + **Hooks** tabs. |
+| **Document operations** | create/update/delete frequency and update round-trip latency per document type (token moves, chat spam, combat). | A curated set of `pre*`/`*` document hooks; `pre→post` span timing, sample-capped for hot hooks. The **Documents** tab. |
+| **Stability** | Errors / warnings per module, recent error log, deprecated-API usage per module, and libWrapper conflicts. | Pass-through wrappers on `console.error/warn`, window `error`/`unhandledrejection`, and `foundry.utils.logCompatibilityWarning`; attributed by stack. Never swallows. The **Stability** tab. |
+| **Asset loading** | Every image / audio / video / font / data / script / style load (duration, size, cache status), plus per-scene asset budgets and compendium index load times. | `PerformanceObserver` on `resource` entries; `CompendiumCollection#getIndex` wrap; canvasInit→canvasReady scene window. The **Assets** tab. |
+| **Runtime / render** | Live FPS (now / avg / min / max), frame time, optional WebGL draws-per-second. | Sampled from the canvas PIXI ticker (PIXI v7 in v13); draw calls via an opt-in WebGL context wrap. |
+| **Memory** | JS heap (used / total / limit) and estimated PIXI texture memory + count, as trend sparklines. | `performance.memory` (Chromium/Electron) and a walk of PIXI's base-texture cache. |
+| **dnd5e (opt-in)** | Time spent in `Actor#prepareData`, per-item final-attribute prep, and activity use — the dnd5e-specific stutter sources. | Defensive runtime method wrapping (libWrapper-preferred), gated on `game.system.id === "dnd5e"`. The **System** tab. |
 
 ## Opening the dashboard
 
@@ -52,6 +56,19 @@ api.store;               // live ProfilerStore (advanced)
 - **Slow Listener Threshold (ms)** — default 16 (≈ one frame at 60fps).
 - **Flag Long Frames** *(default on)* / **Long Frame Threshold (ms)** — log
   render-frame spikes (default 50ms) to correlate with slow listeners by time.
+- **Profile Jank (Long Animation Frames)** *(default on)* — attribute slow
+  frames to the scripts/packages that caused them (the **Jank** tab).
+- **Profile Document Operations** *(default on)* / **Document Op Sample Rate** —
+  document CRUD timing; the sample rate caps p95 samples/sec for hot hooks.
+- **Capture Errors / Warnings** and **Capture Deprecated-API Usage** *(default
+  on)* — per-module stability signals; both call-through only, never swallow.
+- **Profile Input Latency** *(default on)* — slow click/keydown handlers.
+- **Profile Compendium / Scene Load** *(default on)* — pack index + scene budgets.
+- **Module Health Score** *(default on)* — the **Health** leaderboard.
+- **Profile Game System (dnd5e)** *(default off)* — wraps dnd5e data prep / sheet
+  / activity timing; adds per-call overhead, takes effect after reload.
+- **Track Async Hook Listeners** *(default off)* — also time the awaited tail of
+  async listeners (recorded as separate async slow events).
 - **Profile Asset Loading / Runtime / Memory** — toggle each collector.
 - **Count WebGL Draw Calls** — opt-in; adds a tiny per-draw cost and takes
   effect after a canvas reload.
@@ -60,18 +77,23 @@ api.store;               // live ProfilerStore (advanced)
 
 ## Diagnosing FPS drops
 
-1. Open the dashboard and go to the **Hooks** tab. Slow-listener flagging is on
-   by default, so no setup is needed.
-2. Reproduce the stutter, then read **Slow Listener Offenders** — listeners that
-   blew the frame budget, grouped by source + hook (worst/avg/count). This points
-   straight at the module and hook responsible.
-3. Cross-reference **Recent Slow Listener Events** and **Long Frames** by their
-   timestamps: a frame spike at time *t* next to a slow listener at *t* is your
-   culprit.
-4. For a fuller picture of high-frequency runtime hooks, set **Hook Profiling
-   Mode** to `All` and check the **Hook Load** table (sort is by cumulative time;
-   `Calls/s` × `Avg` ≈ steady main-thread load). Lower the **Slow Listener
-   Threshold** to catch smaller, frequent stalls.
+1. Open the dashboard and go to the **Jank** tab. Jank attribution (Long
+   Animation Frames) is on by default — no setup needed.
+2. Reproduce the stutter, then read **Blocking Time by Package**: the package
+   whose scripts ate the most frame time is your prime suspect, with its top
+   invoker and layout-thrash time. **Recent Long Frames** names an owner per
+   spike so you can confirm by timestamp.
+3. Open the **Health** tab for the overall "which module is bad" ranking, and
+   the **Hooks** tab's **Slow Listener Offenders** for hook-level detail.
+4. If the stutter happens during play, check **Documents** (e.g. `updateToken`
+   storms while dragging) and **Stability** (a module throwing errors or calling
+   removed APIs). On dnd5e, enable **Profile Game System** to see `prepareData`
+   cost. The **Hook Load** table (set Hook Profiling Mode to `All`) shows
+   steady-state per-hook load.
+
+> Jank attribution needs the `long-animation-frame` API (the v13 desktop client
+> and modern Chromium have it). Where it's unavailable the Jank tab falls back to
+> `longtask` (spikes without per-package attribution) and says so.
 
 ## Notes & limitations
 

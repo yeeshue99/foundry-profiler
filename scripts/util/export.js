@@ -61,6 +61,35 @@ export function buildCsv(snapshot) {
   for (const a of snapshot.assets) {
     rows.push([a.name, a.category, a.type, a.duration, a.size, a.cached, a.startTime, a.url]);
   }
+  rows.push([]);
+
+  const loaf = snapshot.loaf ?? { mode: "n/a", frames: 0, packages: [] };
+  rows.push(["JANK BY PACKAGE", `mode=${loaf.mode}`, `frames=${loaf.frames}`]);
+  rows.push(["id", "label", "type", "scriptMs", "forcedMs", "frames", "worstMs", "topInvoker"]);
+  for (const p of loaf.packages ?? []) {
+    rows.push([p.id, p.label, p.type, p.scriptMs, p.forcedMs, p.frames, p.worstMs, p.topInvoker]);
+  }
+  rows.push([]);
+
+  rows.push(["DOCUMENT OPS"]);
+  rows.push(["hook", "count", "avgMs", "p95Ms", "maxMs", "spanAvgMs", "spanMaxMs"]);
+  for (const d of snapshot.docOps ?? []) {
+    rows.push([d.hook, d.count, d.avgMs, d.p95Ms, d.maxMs, d.spanAvgMs, d.spanMaxMs]);
+  }
+  rows.push([]);
+
+  rows.push(["ERRORS BY PACKAGE"]);
+  rows.push(["id", "label", "type", "errors", "warnings"]);
+  for (const e of snapshot.errors?.perModule ?? []) {
+    rows.push([e.id, e.label, e.type, e.error, e.warn]);
+  }
+  rows.push([]);
+
+  rows.push(["DEPRECATIONS"]);
+  rows.push(["id", "label", "type", "api", "count"]);
+  for (const d of snapshot.deprecations ?? []) {
+    rows.push([d.id, d.label, d.type, d.api, d.count]);
+  }
 
   return toCsv(rows);
 }

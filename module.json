@@ -2,11 +2,10 @@
   "id": "foundry-profiler",
   "title": "Foundry Profiler",
   "description": "Profiles Foundry VTT performance: per-module hook/init timing, asset (texture/audio/network) loading, live FPS & render stats, and memory usage. Includes an in-app dashboard with JSON/CSV export.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "compatibility": {
     "minimum": "13",
-    "verified": "13",
-    "maximum": "13"
+    "verified": "13"
   },
   "authors": [
     {

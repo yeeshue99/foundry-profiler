@@ -68,6 +68,87 @@ export function registerSettings() {
     onChange: (v) => (store.config.longFrameThreshold = v)
   });
 
+  reg("enableLoaf", {
+    name: L("enableLoaf.name"),
+    hint: L("enableLoaf.hint"),
+    type: Boolean,
+    default: true,
+    onChange: (v) => (store.config.enableLoaf = v)
+  });
+
+  reg("enableDocOps", {
+    name: L("enableDocOps.name"),
+    hint: L("enableDocOps.hint"),
+    type: Boolean,
+    default: true,
+    onChange: (v) => (store.config.enableDocOps = v)
+  });
+
+  reg("docOpSampleRate", {
+    name: L("docOpSampleRate.name"),
+    hint: L("docOpSampleRate.hint"),
+    type: Number,
+    range: { min: 5, max: 240, step: 5 },
+    default: 30,
+    onChange: (v) => (store.config.docOpSampleRate = v)
+  });
+
+  reg("enableErrors", {
+    name: L("enableErrors.name"),
+    hint: L("enableErrors.hint"),
+    type: Boolean,
+    default: true,
+    onChange: (v) => (store.config.enableErrors = v)
+  });
+
+  reg("enableDeprecations", {
+    name: L("enableDeprecations.name"),
+    hint: L("enableDeprecations.hint"),
+    type: Boolean,
+    default: true,
+    onChange: (v) => (store.config.enableDeprecations = v)
+  });
+
+  reg("enableInputLatency", {
+    name: L("enableInputLatency.name"),
+    hint: L("enableInputLatency.hint"),
+    type: Boolean,
+    default: true,
+    onChange: (v) => (store.config.enableInputLatency = v)
+  });
+
+  reg("enableCompendiumTiming", {
+    name: L("enableCompendiumTiming.name"),
+    hint: L("enableCompendiumTiming.hint"),
+    type: Boolean,
+    default: true,
+    onChange: (v) => (store.config.enableCompendiumTiming = v)
+  });
+
+  reg("enableSystemProfile", {
+    name: L("enableSystemProfile.name"),
+    hint: L("enableSystemProfile.hint"),
+    type: Boolean,
+    default: false,
+    onChange: (v) => (store.config.enableSystemProfile = v)
+  });
+
+  reg("enableHealthScore", {
+    name: L("enableHealthScore.name"),
+    hint: L("enableHealthScore.hint"),
+    type: Boolean,
+    default: true,
+    onChange: (v) => (store.config.enableHealthScore = v)
+  });
+
+  reg("trackAsyncHooks", {
+    name: L("trackAsyncHooks.name"),
+    hint: L("trackAsyncHooks.hint"),
+    type: Boolean,
+    default: false,
+    onChange: (v) => (store.config.trackAsyncHooks = v)
+  });
+
   reg("enableAssets", {
     name: L("enableAssets.name"),
     hint: L("enableAssets.hint"),
@@ -131,6 +212,16 @@ export function applySettings() {
   store.config.slowHookThreshold = g("slowHookThreshold");
   store.config.flagLongFrames = g("flagLongFrames");
   store.config.longFrameThreshold = g("longFrameThreshold");
+  store.config.enableLoaf = g("enableLoaf");
+  store.config.enableDocOps = g("enableDocOps");
+  store.config.docOpSampleRate = g("docOpSampleRate");
+  store.config.enableErrors = g("enableErrors");
+  store.config.enableDeprecations = g("enableDeprecations");
+  store.config.enableInputLatency = g("enableInputLatency");
+  store.config.enableCompendiumTiming = g("enableCompendiumTiming");
+  store.config.enableSystemProfile = g("enableSystemProfile");
+  store.config.enableHealthScore = g("enableHealthScore");
+  store.config.trackAsyncHooks = g("trackAsyncHooks");
   store.config.enableAssets = g("enableAssets");
   store.config.enableRuntime = g("enableRuntime");
   store.config.enableMemory = g("enableMemory");
